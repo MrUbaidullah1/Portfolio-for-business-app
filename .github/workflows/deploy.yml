@@ -2,16 +2,19 @@ name: Deploy BizFlow to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
+# Required permissions to deploy to GitHub Pages via OIDC
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# Allow only one concurrent deployment, without canceling in-progress deployments
 concurrency:
-  group: pages
+  group: "pages"
   cancel-in-progress: false
 
 jobs:
@@ -26,25 +29,30 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Type-check application
+      - name: Type-check TypeScript
         run: npm run lint
 
-      - name: Build static site for GitHub Pages
+      - name: Build production bundle for GitHub Pages
         env:
-          # Automatically resolves the repository subpath (e.g. /bizflow/)
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
-        run: npm run build
+          VITE_BASE_PATH: /Portfolio-for-business-app/
+        run: npm run build:pages
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Verify dist output
+        run: |
+          test -f dist/index.html
+          test -f dist/.nojekyll
+          ls -la dist
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ./dist
 
   deploy:
     environment:

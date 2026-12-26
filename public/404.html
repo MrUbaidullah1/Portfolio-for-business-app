@@ -6,12 +6,13 @@
     <title>BizFlow — Redirecting</title>
     <script>
       (function () {
+        var repoBase = '/Portfolio-for-business-app/';
         var l = window.location;
-        var pathParts = l.pathname.split('/').filter(Boolean);
-        // Preserve repository base path when hosted on GitHub Pages (e.g. /bizflow/)
-        var base = pathParts.length > 0 ? '/' + pathParts[0] + '/' : '/';
-        var targetHash = l.hash || '#/';
-        l.replace(l.origin + base + targetHash);
+        var pathname = l.pathname || '/';
+        var base = pathname.indexOf(repoBase) === 0 ? repoBase : '/';
+        var relative = pathname.slice(base.length).replace(/^\/+/, '');
+        var targetHash = l.hash || (relative ? '#/' + relative : '#/');
+        l.replace(l.origin + base + targetHash + (l.search || ''));
       })();
     </script>
   </head>

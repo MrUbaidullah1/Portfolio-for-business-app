@@ -2,12 +2,27 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
-  // Default to relative './' so builds work cleanly on GitHub Pages subpaths
-  // as well as root deployments. Set VITE_BASE_PATH='/repo-name/' in CI if preferred.
-  const base = process.env.VITE_BASE_PATH || './';
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const GITHUB_PAGES_BASE = '/Portfolio-for-business-app/';
+
+export default defineConfig(({ command, mode }) => {
+  // Priority order:
+  // 1. Explicit VITE_BASE_PATH override
+  // 2. GitHub Pages build mode or GitHub Actions CI -> actual repo subpath
+  // 3. Dev server -> root '/'
+  // 4. Default production build -> relative './'
+  const base =
+    process.env.VITE_BASE_PATH ||
+    (mode === 'github-pages' || process.env.GITHUB_ACTIONS === 'true'
+      ? GITHUB_PAGES_BASE
+      : command === 'serve'
+        ? '/'
+        : './');
 
   return {
     base,
@@ -32,13 +47,18 @@ export default defineConfig(() => {
     ],
     build: {
       outDir: 'dist',
+      emptyOutDir: true,
       sourcemap: false,
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (id.includes('recharts')) return 'charts';
-              if (id.includes('react-router') || id.includes('react-dom') || id.includes('/react/')) {
+              if (
+                id.includes('react-router') ||
+                id.includes('react-dom') ||
+                id.includes('/react/')
+              ) {
                 return 'vendor';
               }
               if (id.includes('lucide-react')) return 'icons';
